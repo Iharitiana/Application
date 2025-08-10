@@ -11,6 +11,54 @@ class PostCard extends StatelessWidget {
 
   PostCard({required this.post, required this.isAdmin, this.onRefresh});
 
+  void _showEditDialog(BuildContext context) {
+    final textController = TextEditingController(text: post.text);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Modifier la publication'),
+        content: TextField(
+          controller: textController,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: 'Texte'),
+        ),
+        actions: [
+          TextButton(
+            child: Text('Annuler'),
+            onPressed: () => Navigator.pop(ctx),
+          ),
+          ElevatedButton(
+            child: Text('Valider'),
+            onPressed: () async {
+              final postProvider = Provider.of<PostProvider>(context, listen: false);
+              final authProvider = Provider.of<AuthProvider>(context, listen: false);
+              bool ok = await postProvider.updatePost(post.id, textController.text, authProvider.token);
+              Navigator.pop(ctx);
+              if (!ok) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Erreur lors de la modification')),
+                );
+              } else {
+                onRefresh?.call();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showImage(BuildContext context, String imgUrl) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: InteractiveViewer(
+          child: Image.network(imgUrl),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -27,18 +75,29 @@ class PostCard extends StatelessWidget {
             Text(post.text),
             SizedBox(height: 8),
             Wrap(
-              children: post.images.map((imgUrl) => Image.network(
-                imgUrl,
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
+              spacing: 8,
+              runSpacing: 8,
+              children: post.images.map((imgUrl) => GestureDetector(
+                onTap: () => _showImage(context, imgUrl),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    imgUrl,
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                  ),
+                ),
               )).toList(),
             ),
             if (isAdmin)
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  IconButton(icon: Icon(Icons.edit), onPressed: () {/* TODO: Modifier */}),
+                  IconButton(
+                    icon: Icon(Icons.edit),
+                    onPressed: () => _showEditDialog(context),
+                  ),
                   IconButton(
                     icon: Icon(Icons.delete),
                     onPressed: () async {

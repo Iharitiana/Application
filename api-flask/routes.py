@@ -111,3 +111,27 @@ def add_post(current_user):
 @bp.route('/uploads/<filename>')
 def uploaded_file(filename):
     return send_from_directory(current_app.config['UPLOAD_FOLDER'], filename)
+
+@bp.route('/posts/<int:post_id>', methods=['DELETE'])
+@token_required
+def delete_post(current_user, post_id):
+    if current_user['type'] != 'admin':
+        return jsonify({'success': False, 'message': 'Non autorisé'}), 403
+    cur = mysql.connection.cursor()
+    cur.execute("DELETE FROM images WHERE post_id=%s", (post_id,))
+    cur.execute("DELETE FROM posts WHERE id=%s", (post_id,))
+    mysql.connection.commit()
+    return jsonify({'success': True})
+
+@bp.route('/posts/<int:post_id>', methods=['PATCH'])
+@token_required
+def update_post(current_user, post_id):
+    if current_user['type'] != 'admin':
+        return jsonify({'success': False, 'message': 'Non autorisé'}), 403
+    text = request.form.get('text')
+    if not text:
+        return jsonify({'success': False, 'message': 'Texte requis'})
+    cur = mysql.connection.cursor()
+    cur.execute("UPDATE posts SET text=%s WHERE id=%s", (text, post_id))
+    mysql.connection.commit()
+    return jsonify({'success': True})

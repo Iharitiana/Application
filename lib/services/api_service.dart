@@ -44,6 +44,15 @@ class ApiService {
       Uri.parse('$baseUrl/posts/$postId'),
       headers: {'Authorization': 'Bearer $token'},
     );
-    return res.statusCode == 200;
+    return json.decode(res.body)['success'] == true;
+  }
+
+  static Future<bool> updatePost(int postId, String text, String token) async {
+    var res = await http.patch(
+      Uri.parse('$baseUrl/posts/$postId'),
+      headers: {'Authorization': 'Bearer $token'},
+      body: {'text': text},
+    );
+    return json.decode(res.body)['success'] == true;
   }
 }

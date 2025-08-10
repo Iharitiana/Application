@@ -22,4 +22,22 @@ class PostProvider extends ChangeNotifier {
     }
     return success;
   }
+
+  Future<bool> updatePost(int postId, String text, String token) async {
+    bool success = await ApiService.updatePost(postId, text, token);
+    if (success) {
+      int idx = posts.indexWhere((p) => p.id == postId);
+      if (idx != -1) {
+        posts[idx] = Post(
+          id: posts[idx].id,
+          text: text,
+          images: posts[idx].images,
+          date: posts[idx].date,
+          adminName: posts[idx].adminName,
+        );
+        notifyListeners();
+      }
+    }
+    return success;
+  }
 }
